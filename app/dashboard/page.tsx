@@ -6,8 +6,10 @@ import { DateRange } from "react-day-picker";
 import { DatePickerWithRange } from "@/components/dashboard/date-range-picker";
 import { GrowthChart } from "@/components/dashboard/growth-chart";
 import { MetricCard } from "@/components/dashboard/metric-card";
-import { analyticsService, DailyMetric } from "@/services/analytics";
+import { analyticsService, DailyMetric, Lead } from "@/services/analytics";
 import { Activity, CreditCard, Users, MousePointerClick } from "lucide-react";
+import { DataTable } from "@/components/dashboard/leads-table/data-table";
+import { columns } from "@/components/dashboard/leads-table/columns";
 
 export default function DashboardPage() {
     const [date, setDate] = useState<DateRange | undefined>({
@@ -17,6 +19,7 @@ export default function DashboardPage() {
 
     const [socialMetrics, setSocialMetrics] = useState<DailyMetric[]>([]);
     const [leadsData, setLeadsData] = useState<{ date: string; leads: number; sales: number }[]>([]);
+    const [recentLeads, setRecentLeads] = useState<Lead[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -24,12 +27,14 @@ export default function DashboardPage() {
             if (date?.from && date?.to) {
                 setLoading(true);
                 try {
-                    const [social, leads] = await Promise.all([
+                    const [social, leads, recent] = await Promise.all([
                         analyticsService.getSocialMetrics(date.from, date.to),
                         analyticsService.getDailyLeads(date.from, date.to),
+                        analyticsService.getRecentLeads(),
                     ]);
                     setSocialMetrics(social);
                     setLeadsData(leads);
+                    setRecentLeads(recent);
                 } catch (error) {
                     console.error("Failed to fetch data", error);
                 } finally {
@@ -41,9 +46,6 @@ export default function DashboardPage() {
     }, [date]);
 
     // Process data for charts and cards
-    const totalFollowers = socialMetrics.reduce((acc, curr) => acc + curr.followers, 0); // This is wrong, followers is a snapshot. Should take latest.
-    // Actually, for followers, we usually want the latest value or growth.
-    // Let's take the latest day's followers sum across platforms.
     const latestDate = socialMetrics.length > 0 ? socialMetrics[socialMetrics.length - 1].date : null;
     const latestMetrics = socialMetrics.filter(m => m.date === latestDate);
     const currentTotalFollowers = latestMetrics.reduce((acc, curr) => acc + curr.followers, 0);
@@ -64,16 +66,7 @@ export default function DashboardPage() {
             tiktok: tiktokImpressions,
             instagram: instagramImpressions,
             linkedin: linkedinImpressions,
-            leads: leadDay.leads, // We might want to plot leads too, but GrowthChart expects specific keys. 
-            // For now, let's just show social growth as requested in "GrowthChart".
-            // The user asked for "Social Reach vs. Leads Acquired" in the Main Chart.
-            // I should update GrowthChart to handle 'leads' or make it generic.
-            // For Phase 1, I'll stick to the requested "GrowthChart" which seemed to imply social platforms, 
-            // but the page requirement says "Social Reach vs. Leads Acquired".
-            // I will add 'leads' to the chart data and update GrowthChart config if needed, 
-            // or just use the existing GrowthChart for social and maybe add a second chart or modify it.
-            // Let's modify GrowthChart to be more generic in the future, but for now I'll pass it as is 
-            // and maybe the user can toggle 'leads' if I add it to the config.
+            leads: leadDay.leads,
         };
     });
 
@@ -121,6 +114,11 @@ export default function DashboardPage() {
                     description="Social media impressions over time"
                     data={chartData}
                 />
+            </div>
+
+            <div className="space-y-4">
+                <h2 className="text-xl font-bold tracking-tight">Recent Leads</h2>
+                <DataTable columns={columns} data={recentLeads} />
             </div>
         </div>
     );

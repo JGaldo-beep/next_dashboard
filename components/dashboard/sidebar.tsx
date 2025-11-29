@@ -24,6 +24,8 @@ const sidebarItems = [
     },
 ];
 
+import { AuthButton } from "@/components/dashboard/auth-button";
+
 export function Sidebar() {
     return (
         <div className="w-64 border-r bg-muted/40 min-h-screen flex flex-col">
@@ -42,6 +44,9 @@ export function Sidebar() {
                     </Link>
                 ))}
             </nav>
+            <div className="p-4 border-t">
+                <AuthButton />
+            </div>
         </div>
     );
 }

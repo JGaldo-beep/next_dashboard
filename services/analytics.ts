@@ -1,4 +1,4 @@
-import { addDays, format } from "date-fns";
+import { addDays, format, subDays } from "date-fns";
 
 export type Platform = "tiktok" | "instagram" | "linkedin";
 
@@ -17,10 +17,36 @@ export interface SalesGoal {
     leads_target: number;
 }
 
+export interface Lead {
+    id: string;
+    name: string;
+    email: string;
+    status: "New" | "Contacted" | "Closed" | "Lost";
+    amount: number;
+    date: string;
+    source: "Typeform" | "Manual" | "Import";
+}
+
+export interface TikTokMetrics {
+    followers: number;
+    likes: number;
+    video_views: number;
+    profile_views: number;
+    videos: {
+        id: string;
+        cover: string;
+        desc: string;
+        views: number;
+        likes: number;
+    }[];
+}
+
 export interface AnalyticsService {
     getSocialMetrics(startDate: Date, endDate: Date): Promise<DailyMetric[]>;
     getSalesGoals(year: number): Promise<SalesGoal[]>;
     getDailyLeads(startDate: Date, endDate: Date): Promise<{ date: string; leads: number; sales: number }[]>;
+    getRecentLeads(): Promise<Lead[]>;
+    getTikTokMetrics(accessToken: string): Promise<TikTokMetrics>;
 }
 
 export class MockAnalyticsService implements AnalyticsService {
@@ -89,6 +115,35 @@ export class MockAnalyticsService implements AnalyticsService {
             currentDate = addDays(currentDate, 1);
         }
         return days;
+    }
+
+    async getRecentLeads(): Promise<Lead[]> {
+        return Array.from({ length: 20 }, (_, i) => ({
+            id: `lead-${i}`,
+            name: `Lead User ${i + 1}`,
+            email: `user${i + 1}@example.com`,
+            status: Math.random() > 0.7 ? "Closed" : Math.random() > 0.4 ? "Contacted" : "New" as any,
+            amount: Math.floor(Math.random() * 500) + 50,
+            date: format(subDays(new Date(), i), "yyyy-MM-dd"),
+            source: "Typeform",
+        }));
+    }
+
+    async getTikTokMetrics(accessToken: string): Promise<TikTokMetrics> {
+        // Mock data mimicking TikTok API response
+        return {
+            followers: 12500,
+            likes: 45000,
+            video_views: 120000,
+            profile_views: 3400,
+            videos: Array.from({ length: 6 }, (_, i) => ({
+                id: `video-${i}`,
+                cover: "https://placehold.co/150x200/222/fff?text=Video",
+                desc: `TikTok Video #${i + 1} Description`,
+                views: Math.floor(Math.random() * 5000) + 500,
+                likes: Math.floor(Math.random() * 500) + 50,
+            })),
+        };
     }
 }
 
